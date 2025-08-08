@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Panel de Usuario</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 40px;
+      background-color: #eef7ff;
+    }
+    h1 {
+      text-align: center;
+      color: #0066cc;
+    }
+    .contenedor {
+      max-width: 800px;
+      margin: auto;
+    }
+    canvas {
+      margin-top: 30px;
+    }
+    select {
+      padding: 10px;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="contenedor">
+    <h1 id="titulo"></h1>
+    <div id="selectorCurso" style="margin: 20px 0;"></div>
+    <div id="contenido"></div>
+  </div>
+
+  <script>
+    const rol = localStorage.getItem("rol");
+    const usuario = JSON.parse(localStorage.getItem("usuario"));
+    const titulo = document.getElementById("titulo");
+    const contenido = document.getElementById("contenido");
+    const selectorCurso = document.getElementById("selectorCurso");
+
+    if (!rol || !usuario) {
+      titulo.textContent = "Acceso denegado";
+    } else if (rol === "alumno") {
+      titulo.textContent = `Bienvenido, ${usuario.nombre} (${usuario.curso})`;
+
+      const labels = Object.keys(usuario.materias);
+      const datos = Object.values(usuario.materias);
+
+      contenido.innerHTML = `<canvas id="graficoNotas"></canvas>`;
+
+      new Chart(document.getElementById("graficoNotas"), {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Notas',
+            data: datos,
+            backgroundColor: 'rgba(0, 102, 204, 0.5)',
+            borderColor: 'rgba(0, 102, 204, 1)',
+            borderWidth: 1
+          }]
+        },
+        options: {
+          scales: {
+            y: { beginAtZero: true, max: 10 }
+          }
+        }
+      });
+
+    } else if (rol === "docente") {
+      titulo.textContent = `Bienvenido, ${usuario.nombre}`;
+
+      selectorCurso.innerHTML = `
+        <label for="cursoSelect"><strong>Selecciona un curso:</strong></label>
+        <select id="cursoSelect">
+          ${usuario.cursos.map(curso => `<option value="${curso}">${curso}</option>`).join('')}
+        </select>
+      `;
+
+      const select = document.getElementById("cursoSelect");
+
+      function generarNotasSimuladas(estudiantes) {
+        return estudiantes.map(() => {
+          const r = Math.random();
+          if (r < 0.3) return +(Math.random() * 2 + 4).toFixed(2);
+          else if (r < 0.7) return +(Math.random() * 1.9 + 6.1).toFixed(2);
+          else return +(Math.random() * 2 + 8.1).toFixed(2);
+        });
+      }
+
+      function renderizarGrafico(curso) {
+        const estudiantes = ["Carlos", "María", "Pedro", "Ana", "Luis", "Daniela", "Jorge", "Lucía", "Esteban", "Camila"];
+        const notas = generarNotasSimuladas(estudiantes);
+
+        contenido.innerHTML = `
+          <h3>Rendimiento de los estudiantes - ${curso}</h3>
+          <canvas id="graficoCurso"></canvas>
+        `;
+
+        new Chart(document.getElementById("graficoCurso"), {
+          type: 'bar',
+          data: {
+            labels: estudiantes,
+            datasets: [{
+              label: 'Nota promedio',
+              data: notas,
+              backgroundColor: notas.map(n =>
+                n < 6 ? 'rgba(255, 99, 132, 0.6)' : n < 8 ? 'rgba(255, 206, 86, 0.6)' : 'rgba(75, 192, 192, 0.6)'
+              ),
+              borderColor: 'rgba(0,0,0,0.2)',
+              borderWidth: 1
+            }]
+          },
+          options: {
+            scales: {
+              y: {
+                beginAtZero: true,
+                max: 10
+              }
+            }
+          }
+        });
+      }
+
+      renderizarGrafico(select.value);
+      select.addEventListener("change", () => renderizarGrafico(select.value));
+    }
+  </script>
+</body>
+</html>
